@@ -4,7 +4,11 @@
 
 Set the mission length, the trucks needed and the workshop bays. The model picks the convoy. Run the mission and see what really happened to those engines.
 
-**Try it:** download this repository and open `docs/index.html` in a browser. Nothing to install.
+<a href="https://dharshiniaiml.github.io/MissionReadyconvoyplanner/"><img src="assets/preview.gif" width="100%" alt="Choosing trucks for a mission and running it. Open the live demo."></a>
+
+<p align="center"><a href="https://dharshiniaiml.github.io/MissionReadyconvoyplanner/"><img src="assets/open-demo.svg" height="52" alt="Plan a convoy"></a></p>
+
+It runs in the browser, on a phone or computer. Nothing to install.
 
 | How 8 of 20 vehicles were chosen (75 cycles) | Missions with no breakdown | Breakdowns per mission |
 |---|---|---|
@@ -59,10 +63,6 @@ python -m src.train      # retrains, rewrites results.json and docs/model.js
 python -m pytest -q
 ```
 
-## Put the demo online
-
-On GitHub, open **Settings > Pages**, choose **Deploy from a branch**, then `main` and `/docs`. The site appears at `https://YOUR-USERNAME.github.io/YOUR-REPOSITORY/`.
-
 ## Limits
 
 - The data is simulated jet engines, not Army vehicles. The method transfers. The trained model does not.
@@ -87,3 +87,7 @@ On GitHub, open **Settings > Pages**, choose **Deploy from a branch**, then `mai
 ## Data
 
 A. Saxena, K. Goebel, D. Simon, N. Eklund, "Damage Propagation Modeling for Aircraft Engine Run-to-Failure Simulation", PHM 2008. Published by the NASA Prognostics Center of Excellence.
+
+## More of my projects
+
+[Hospital readmission risk](https://github.com/dharshiniaiml/Hospital-readmission-risk) · [Blood cell counter](https://github.com/dharshiniaiml/Blood-cell-counter) · [Dengue early warning](https://github.com/dharshiniaiml/Dengue-early-warning) · [All projects](https://github.com/dharshiniaiml/dharshiniaiml)
