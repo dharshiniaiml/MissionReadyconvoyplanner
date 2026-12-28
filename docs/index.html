@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MissionReady convoy planner</title>
+<meta name="claude:search" content="An interactive convoy planner run by a machine learning model. You set mission length, vehicles needed and workshop bays, pick trucks from a yard of twenty, run the mission and see which would have broken down. Sand and olive dispatch-board look. A predictive maintenance demo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Saira+Semi+Condensed:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e6dab8,#1c1f15);--ink:light-dark(#20240f,#efe6c9);--soft:light-dark(#565a3c,#b9b491);--panel:light-dark(#f5eed8,#292d1f);--line:light-dark(#bfb48d,#474c36);--olive:light-dark(#4b5a2a,#93a565);--hot:light-dark(#b8330f,#ff8055);--mid:light-dark(#8a6400,#e0b34a);--deep:#2c3519;--sand:#f0e6c6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Saira Semi Condensed","Arial Narrow",sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,4.4vw,50px)}h2{font-size:clamp(26px,3vw,36px)}h3{font-size:20px}
+p{margin:.5em 0;max-width:68ch}.soft{color:var(--soft)}
+.band{padding:clamp(26px,3.6vw,56px) max(16px,calc((100vw - 1200px)/2))}
+button{font:600 16px Barlow,system-ui,sans-serif;min-height:44px;padding:8px 18px;border:2px solid currentColor;background:none;color:inherit;cursor:pointer;border-radius:3px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input[type=range]{width:100%;height:44px;accent-color:var(--olive);margin:0}
+label{display:block;font-weight:600}label b{float:right;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{padding-bottom:24px}.set{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px 28px;align-items:end;margin-top:18px}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;margin-top:18px}
+#yard{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#yard button{border:2px solid var(--line);background:var(--panel);padding:8px 8px 6px;text-align:left;font-weight:500;font-size:14px;line-height:1.25}
+#yard button[aria-pressed=true]{border-color:var(--ink)}
+#yard svg{display:block;width:100%;max-width:120px;height:auto}
+#yard .go{background:var(--olive);color:light-dark(#fff,#14170c);border-color:var(--olive)}
+#yard .go[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
+#yard .fix{border-style:dashed;border-color:var(--hot)}
+#yard .dead{background:#b8330f;border-color:#b8330f;color:#fff}
+#yard b{font:700 21px "Saira Semi Condensed",sans-serif;float:right}
+.side{background:var(--deep);color:var(--sand);padding:22px;display:flex;flex-direction:column;gap:12px}
+.side .big{font-size:76px;font-weight:700}.side p{margin:0}.side button{width:100%}
+#run{background:var(--sand);color:var(--deep);border-color:var(--sand)}
+#out{border-top:1px solid #6d774c;padding-top:12px}
+@media(max-width:860px){.desk{grid-template-columns:minmax(0,1fr)}.set{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:560px){#yard{grid-template-columns:repeat(3,minmax(0,1fr))}#yard button{font-size:13px;padding:6px}#yard b{float:none;display:block}.set{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band top">
+<h1>Which trucks will finish the mission?</h1>
+<p>Set the mission. The model picks the convoy and sends the weakest vehicles to the workshop. Tap a truck to see why, or overrule it.</p>
+<div class="set">
+<label>Mission length <b id="hv"></b><input id="h" type="range" min="10" max="120" step="5" value="75"></label>
+<label>Trucks needed <b id="nv"></b><input id="n" type="range" min="3" max="12" value="8"></label>
+<label>Workshop bays <b id="wv"></b><input id="w" type="range" min="0" max="5" value="3"></label>
+<button id="new">Load another fleet</button>
+</div>
+<div class="desk">
+<div><div id="yard"></div>
+<p class="soft">Percentages are the chance of finishing. Each truck stands in for one engine from NASA's test set, which the model never saw in training. Mission length is in engine cycles.</p></div>
+<aside class="side" aria-live="polite">
+<p>Chance that no truck breaks down</p><div class="big" id="all"></div>
+<p id="exp"></p>
+<button id="run">Run the mission</button><button id="auto">Use the model's picks</button>
+<div id="out"></div>
+</aside></div>
+</section>
+
+<style>
+.why{background:var(--panel)}.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px;margin-top:18px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;margin:8px 0}
+.bar{height:16px;background:var(--hot)}#curve{width:100%;height:230px;display:block}#curve text{fill:var(--soft);font-size:13px}
+.head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band why">
+<div class="head"><h2 id="tname"></h2><button id="flip"></button></div>
+<p id="tsay"></p>
+<div class="cols">
+<div><h3>Chance of finishing, by mission length</h3><svg id="curve" role="img" aria-label="Curve of the chance of finishing against mission length"></svg>
+<label for="wear">Try a different condition <b id="wl"></b></label><input id="wear" type="range" min="-100" max="100" step="5" value="0">
+<p class="soft">Slide left for freshly overhauled, right for nearly worn out. The model recalculates every time.</p></div>
+<div><h3>What is pulling it down</h3><div id="drv"></div>
+<p class="soft">Longer bar, bigger effect on the prediction. This shows what the model reacted to. It does not prove which part is at fault.</p></div>
+</div></section>
+
+<style>
+.proof{background:var(--deep);color:var(--sand)}.proof .row{grid-template-columns:210px minmax(0,1fr) 64px}
+.proof .bar{background:#a9a988;height:26px}.proof .me{background:#ff8055}.proof .soft{color:#c9c49f}.proof .row b{font:700 24px "Saira Semi Condensed",sans-serif;text-align:right}
+@media(max-width:560px){.proof .row{grid-template-columns:minmax(0,1fr) 64px}.proof .row span{grid-column:1/-1}}
+</style>
+<section class="band proof"><h2 id="ptitle"></h2>
+<p>5,000 random 20-truck fleets drawn from the 100 unseen test engines. Send 8 for 75 cycles, then check what really happened.</p>
+<div id="bars"></div>
+<p class="soft">The fleets reuse the same 100 engines, so treat this as strong evidence on this dataset, not a promise for real trucks.</p></section>
+
+<section class="band"><h2>What this prototype cannot claim yet</h2>
+<div class="cols"><p>The data is NASA's simulated jet engines, not Army vehicles. The method carries over. The trained model does not, and needs data from the actual fleet.</p>
+<p>It covers one operating condition and one kind of failure. Sudden damage, driver error and terrain are outside it. A maintenance officer makes the final call.</p><p>It is too cautious on long missions. At 75 cycles it gave its chosen convoys a 68% average chance of zero breakdowns, and 95% had none.</p><p>The convoy figure assumes trucks fail independently. Shared fuel, weather or roads would break that assumption.</p></div></section>
+
+<script src="engine.js"></script><script src="model.js"></script>
+<script>{
+const M=window.MR,E=window.Engine,$=i=>document.getElementById(i),pct=p=>p>.99?'>99%':p<.01?'<1%':Math.round(p*100)+'%';
+const st={ids:[],go:new Set(),fix:new Set(),sel:0,ran:false,manual:false};
+const H=()=>+$('h').value,truck=i=>M.fleet[st.ids[i]],P=i=>E.chance(M.model,truck(i).x,H());
+const art=`<svg viewBox="0 0 120 56" aria-hidden="true" fill="currentColor"><path d="M4 12q0-5 5-5h62q5 0 5 5v26H4z"/><path d="M80 16h17q4 0 6 4l7 12q5 1 5 5v5H80z"/><path d="M4 40h112v4H4z"/><path d="M85 20h11q2 0 3 2l5 9H85z" fill="var(--bg)" opacity=".75"/><path d="M22 8v29M40 8v29M58 8v29" stroke="var(--bg)" opacity=".35" stroke-width="2"/><g stroke="var(--panel)" stroke-width="2"><circle cx="20" cy="45" r="8.500"/><circle cx="42" cy="45" r="8.500"/><circle cx="96" cy="45" r="8.500"/></g></svg>`;
+function pick(){const p=st.ids.map((_,i)=>P(i)),r=E.plan(p,+$('n').value,+$('w').value);st.go=new Set(r.go);st.fix=new Set(r.fix);st.manual=false}
+function fleet(){const a=M.fleet.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}st.ids=a.slice(0,20);st.sel=0}
+function yard(){$('yard').innerHTML=st.ids.map((_,i)=>{const g=st.go.has(i),f=st.fix.has(i),dead=st.ran&&g&&truck(i).left<H();
+return `<button data-i="${i}" aria-pressed="${i===st.sel}" class="${dead?'dead':g?'go':f?'fix':''}">${art}<b>${pct(P(i))}</b>T${String(truck(i).id).padStart(3,'0')}<br>${dead?'Broke down':g?(st.ran?'Finished':'Convoy'):f?'Workshop':'Reserve'}</button>`}).join('')}
+function side(){const g=[...st.go],ps=g.map(P),all=ps.reduce((a,b)=>a*b,1),ex=ps.reduce((a,b)=>a+1-b,0);
+$('hv').textContent=H()+' cycles';$('nv').textContent=$('n').value;$('wv').textContent=$('w').value;
+$('all').textContent=g.length?pct(all):'–';$('exp').textContent=`${g.length} of ${$('n').value} trucks picked. Expected breakdowns: ${ex.toFixed(1)}`;
+$('auto').hidden=!st.manual;$('run').disabled=!g.length;
+if(!st.ran){$('out').textContent='Run it to see what really happened to these engines.';return}
+const bad=s=>s.filter(i=>truck(i).left<H()).length,rule=st.ids.map((_,i)=>i).sort((a,b)=>truck(a).x[0]-truck(b).x[0]).slice(0,g.length),b=bad(g),r=bad(rule);
+$('out').textContent=`${b===0?'Every truck finished.':b+(b>1?' trucks':' truck')+' broke down.'} Choosing the ${g.length} least-used trucks instead would have meant ${r} breakdown${r===1?'':'s'}.`}
+function why(){const t=truck(st.sel),w=$('wear').value/100,x=E.wear(M,t.x,w),h=H(),p=E.chance(M.model,x,h),g=st.go.has(st.sel);
+$('tname').textContent='Truck T'+String(t.id).padStart(3,'0');$('flip').textContent=g?'Take out of convoy':'Add to convoy';
+$('wl').textContent=w===0?'As it is today':w<0?Math.round(-w*100)+'% towards overhauled':Math.round(w*100)+'% towards worn out';
+$('tsay').textContent=`${pct(p)} chance of finishing ${h} cycles${w?' in this imagined condition':''}. It has run ${t.x[0]} cycles so far.`;
+const d=E.drivers(M,x,h).filter(d=>d.pull>.05).slice(0,5);
+$('drv').innerHTML=d.length?d.map(e=>`<div class="row"><span>${e.name}</span><div class="bar" style="width:${Math.max(3,e.pull/Math.max(d[0].pull,1.5)*100)}%"></div></div>`).join(''):'<p>Nothing stands out. Its readings look close to a healthy engine.</p>';
+const W=$('curve').clientWidth||500,X=v=>40+(v-1)/119*(W-54),Y=v=>200-v*184,pts=[];for(let k=1;k<=120;k+=2)pts.push(X(k).toFixed(1)+','+Y(E.chance(M.model,x,k)).toFixed(1));
+$('curve').setAttribute('viewBox',`0 0 ${W} 230`);
+$('curve').innerHTML=[0,.5,1].map(v=>`<path d="M40 ${Y(v)}H${W-14}" stroke="var(--line)"/><text x="34" y="${Y(v)+4}" text-anchor="end">${v*100}%</text>`).join('')+[1,40,80,120].map(v=>`<text x="${X(v)}" y="222" text-anchor="middle">${v}</text>`).join('')+`<path d="M${X(h)} 16V200" stroke="var(--ink)" stroke-dasharray="4 4"/><polyline points="${pts.join(' ')}" fill="none" stroke="var(--olive)" stroke-width="3"/><circle cx="${X(h)}" cy="${Y(p)}" r="6" fill="var(--hot)"/>`}
+function draw(){yard();side();why()}
+const reset=()=>{st.ran=false;pick();draw()};
+for(const k of['h','n','w'])$(k).addEventListener('input',reset);
+$('new').onclick=()=>{fleet();$('wear').value=0;reset()};$('auto').onclick=reset;$('run').onclick=()=>{st.ran=true;draw()};
+$('wear').addEventListener('input',why);
+$('yard').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.sel=+b.dataset.i;$('wear').value=0;yard();why();$('yard').querySelector(`[data-i="${st.sel}"]`).focus({preventScroll:true})};
+$('flip').onclick=()=>{const i=st.sel;st.go.has(i)?st.go.delete(i):(st.go.add(i),st.fix.delete(i));st.ran=false;st.manual=true;draw()};
+const b=M.report.fleet_backtest[75],R=[['Random pick','random'],['Least-used trucks first','least_used'],['Simple model (logistic)','logistic'],['MissionReady','missionready']];
+$('ptitle').textContent=`Missions with zero breakdowns: ${Math.round(b.least_used.missions_with_no_breakdown*100)}% by usage, ${Math.round(b.missionready.missions_with_no_breakdown*100)}% with the model`;
+$('bars').innerHTML=R.map(([n,k])=>{const v=b[k].missions_with_no_breakdown*100;return `<div class="row"><span>${n}</span><div class="bar ${k==='missionready'?'me':''}" style="width:${Math.max(v,.6)}%"></div><b>${v<1?v.toFixed(1):Math.round(v)}%</b></div>`}).join('');
+const ro=new ResizeObserver(why);
+const start=d=>{if(d&&d.ids){st.ids=d.ids;for(const k of['h','n','w'])$(k).value=d[k]}else fleet();pick();st.sel=st.ids.map((_,i)=>i).sort((a,b)=>P(a)-P(b))[8];draw();ro.observe($('curve'))};
+const hot=window.claude&&window.claude.hot;if(hot){hot.snapshot(()=>({ids:st.ids,h:$('h').value,n:$('n').value,w:$('w').value}));hot.ready?hot.ready(start):start(hot.data)}else start();
+}</script></body></html>

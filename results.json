@@ -1,0 +1,223 @@
+{
+  "dataset": "NASA C-MAPSS FD001",
+  "train_engines": 100,
+  "test_engines": 100,
+  "cross_validation": {
+    "10": {
+      "brier": 0.0115,
+      "auc": 0.9971
+    },
+    "20": {
+      "brier": 0.0141,
+      "auc": 0.9975
+    },
+    "30": {
+      "brier": 0.018,
+      "auc": 0.9966
+    },
+    "50": {
+      "brier": 0.0276,
+      "auc": 0.9937
+    },
+    "75": {
+      "brier": 0.0452,
+      "auc": 0.9857
+    },
+    "100": {
+      "brier": 0.0746,
+      "auc": 0.9637
+    }
+  },
+  "test": {
+    "10": {
+      "completed": 95,
+      "missionready": {
+        "brier": 0.0196,
+        "auc": 0.9874
+      },
+      "logistic": {
+        "brier": 0.0534,
+        "auc": 0.9874
+      },
+      "age_only": {
+        "brier": 0.041,
+        "auc": 0.9042
+      }
+    },
+    "20": {
+      "completed": 87,
+      "missionready": {
+        "brier": 0.0272,
+        "auc": 0.9912
+      },
+      "logistic": {
+        "brier": 0.0568,
+        "auc": 0.9735
+      },
+      "age_only": {
+        "brier": 0.0928,
+        "auc": 0.8108
+      }
+    },
+    "30": {
+      "completed": 75,
+      "missionready": {
+        "brier": 0.0222,
+        "auc": 0.9995
+      },
+      "logistic": {
+        "brier": 0.0247,
+        "auc": 0.9984
+      },
+      "age_only": {
+        "brier": 0.1491,
+        "auc": 0.8085
+      }
+    },
+    "50": {
+      "completed": 70,
+      "missionready": {
+        "brier": 0.018,
+        "auc": 0.999
+      },
+      "logistic": {
+        "brier": 0.0202,
+        "auc": 0.9971
+      },
+      "age_only": {
+        "brier": 0.1546,
+        "auc": 0.824
+      }
+    },
+    "75": {
+      "completed": 57,
+      "missionready": {
+        "brier": 0.0376,
+        "auc": 0.9927
+      },
+      "logistic": {
+        "brier": 0.0578,
+        "auc": 0.9829
+      },
+      "age_only": {
+        "brier": 0.1622,
+        "auc": 0.8164
+      }
+    },
+    "100": {
+      "completed": 34,
+      "missionready": {
+        "brier": 0.0908,
+        "auc": 0.9456
+      },
+      "logistic": {
+        "brier": 0.1085,
+        "auc": 0.9234
+      },
+      "age_only": {
+        "brier": 0.147,
+        "auc": 0.8189
+      }
+    }
+  },
+  "calibration": [
+    {
+      "from": 0,
+      "to": 0.1,
+      "n": 120,
+      "said": 0.015,
+      "happened": 0.017
+    },
+    {
+      "from": 0.1,
+      "to": 0.3,
+      "n": 30,
+      "said": 0.187,
+      "happened": 0.133
+    },
+    {
+      "from": 0.3,
+      "to": 0.5,
+      "n": 24,
+      "said": 0.378,
+      "happened": 0.083
+    },
+    {
+      "from": 0.5,
+      "to": 0.7,
+      "n": 24,
+      "said": 0.622,
+      "happened": 0.625
+    },
+    {
+      "from": 0.7,
+      "to": 0.9,
+      "n": 51,
+      "said": 0.804,
+      "happened": 0.882
+    },
+    {
+      "from": 0.9,
+      "to": 1,
+      "n": 351,
+      "said": 0.987,
+      "happened": 0.997
+    }
+  ],
+  "fleet_backtest": {
+    "30": {
+      "random": {
+        "breakdowns_per_mission": 1.985,
+        "missions_with_no_breakdown": 0.0996
+      },
+      "least_used": {
+        "breakdowns_per_mission": 0.401,
+        "missions_with_no_breakdown": 0.689
+      },
+      "logistic": {
+        "breakdowns_per_mission": 0.0,
+        "missions_with_no_breakdown": 1.0
+      },
+      "missionready": {
+        "breakdowns_per_mission": 0.0,
+        "missions_with_no_breakdown": 1.0
+      }
+    },
+    "50": {
+      "random": {
+        "breakdowns_per_mission": 2.39,
+        "missions_with_no_breakdown": 0.0504
+      },
+      "least_used": {
+        "breakdowns_per_mission": 0.415,
+        "missions_with_no_breakdown": 0.6838
+      },
+      "logistic": {
+        "breakdowns_per_mission": 0.0,
+        "missions_with_no_breakdown": 0.9998
+      },
+      "missionready": {
+        "breakdowns_per_mission": 0.0,
+        "missions_with_no_breakdown": 0.9996
+      }
+    },
+    "75": {
+      "random": {
+        "breakdowns_per_mission": 3.444,
+        "missions_with_no_breakdown": 0.0076
+      },
+      "least_used": {
+        "breakdowns_per_mission": 0.944,
+        "missions_with_no_breakdown": 0.4516
+      },
+      "logistic": {
+        "breakdowns_per_mission": 0.128,
+        "missions_with_no_breakdown": 0.8954
+      },
+      "missionready": {
+        "breakdowns_per_mission": 0.061,
+        "missions_with_no_breakdown": 0.9536
+      }
+    }
+  }
+}
